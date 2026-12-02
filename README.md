@@ -14,3 +14,41 @@
 > 感谢阮一峰老师在[周刊352期](https://www.ruanyifeng.com/blog/2025/06/weekly-issue-352.html)的推荐。
 >
 > 全新日报站点：[hex2077.dev/](https://hex2077.dev/)
+
+
+## Batch Processing
+
+For large data operations, use Spring Batch.
+
+### Example: Daily cleanup
+```java
+@Configuration
+public class CleanupJobConfig {
+    @Bean
+    public Job cleanupJob(JobBuilderFactory jbf, Step deleteOldStep) {
+        return jbf.get("daily-cleanup")
+            .start(deleteOldStep)
+            .build();
+    }
+
+    @Bean
+    public Step deleteOldStep(StepBuilderFactory sbf,
+                              ItemReader<Item> reader,
+                              ItemWriter<Item> writer) {
+        return sbf.get("delete-old")
+            .<Item, Item>chunk(100)
+            .reader(reader)
+            .writer(writer)
+            .build();
+    }
+}
+```
+
+### Trigger manually
+```java
+jobLauncher.run(cleanupJob, new JobParametersBuilder()
+    .addLong("timestamp", System.currentTimeMillis()).toJobParameters());
+```
+
+### Monitor
+`/actuator/batch-jobs` — job status, step progress, item counts.
